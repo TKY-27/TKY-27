@@ -30,7 +30,7 @@ def png_uri(image):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def macease_badge(size):
+def macease_badge(size, ink):
     icon = Image.open(os.path.join(PROJECTS_DIR, "MacEase/docs/images/app-icon.png")).convert("RGBA")
     # macOS icons carry transparent padding; trim it so the badge matches the others optically.
     icon = icon.crop(icon.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
@@ -38,14 +38,25 @@ def macease_badge(size):
     return f'<image href="{png_uri(icon)}" width="{size}" height="{size}"/>'
 
 
-def openshogi_badge(size):
+def openshogi_badge(size, ink):
     # OpenShogiAI has no icon of its own; this is the piece mark of its companion UI, kept as vector.
     with open(os.path.join(PROJECTS_DIR, "OpenShogiUI/public/favicon.svg")) as f:
         inner = re.search(r"<svg[^>]*>(.*)</svg>", f.read(), re.S).group(1)
     return f'<g transform="scale({size / 64:.4f})">{" ".join(inner.split())}</g>'
 
 
-def qrnel_badge(size):
+def gemini_badge(size, ink):
+    # The project's own mark, set in the other theme's ink on a tile so it carries the weight of the icons beside it.
+    with open(os.path.join(PROJECTS_DIR, "gemini-web-bridge/docs/logo/mark-light.svg")) as f:
+        inner = re.search(r"<svg[^>]*>(.*)</svg>", f.read(), re.S).group(1)
+    on_tile = INK["dark"] if ink == INK["light"] else INK["light"]
+    return (
+        f'<g transform="scale({size / 320:.4f})"><rect width="320" height="320" rx="70" fill="{ink}"/>'
+        f'<g transform="translate(160 160) scale(.84) translate(-160 -160)">{inner.strip().replace(INK["light"], on_tile)}</g></g>'
+    )
+
+
+def qrnel_badge(size, ink):
     # The real bootable code: 177 modules plus a 4-module quiet zone, kept at 2 px per module.
     qr = Image.open(os.path.join(PROJECTS_DIR, "qrnel/release/qrnel.png")).convert("L")
     qr = qr.resize((370, 370), Image.NEAREST).point(lambda v: 255 if v > 127 else 0).convert("1")
@@ -55,10 +66,16 @@ def qrnel_badge(size):
     )
 
 
+# Every project shares one canvas width, so they shrink by the same factor on a
+# narrow screen and the badges stay the same size as each other. A name too long
+# for it takes the wide canvas: the same scale on a desktop, smaller on a phone.
+PROJECT_W, WIDE_W, PROJECT_H = 560, 800, 96
+
 PROJECTS = {
-    "macease": ("MacEase", macease_badge),
-    "openshogiai": ("OpenShogiAI", openshogi_badge),
-    "qrnel": ("QRnel", qrnel_badge),
+    "gemini-web-bridge": ("Gemini Web Bridge", gemini_badge, WIDE_W),
+    "macease": ("MacEase", macease_badge, PROJECT_W),
+    "openshogiai": ("OpenShogiAI", openshogi_badge, PROJECT_W),
+    "qrnel": ("QRnel", qrnel_badge, PROJECT_W),
 }
 
 
@@ -100,22 +117,17 @@ def section(text, ink):
     )
 
 
-# Every project shares one canvas width, so they shrink by the same factor on a
-# narrow screen and the badges stay the same size as each other.
-PROJECT_W, PROJECT_H = 560, 96
-
-
-def project(text, badge, ink):
+def project(text, badge, width, ink):
     badge_size, size, gap = 56, 58, 24
     d, tw, _ = outline(CELESTIAL, text, size, tracking=0.06)
     content = badge_size + gap + tw
-    if content > PROJECT_W:
-        raise ValueError(f"{text} needs {content:.0f} units, canvas is {PROJECT_W}")
-    x = (PROJECT_W - content) / 2
+    if content > width:
+        raise ValueError(f"{text} needs {content:.0f} units, canvas is {width}")
+    x = (width - content) / 2
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {PROJECT_W} {PROJECT_H}" role="img" aria-label="{text}">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {PROJECT_H}" role="img" aria-label="{text}">'
         f"<title>{text}</title>"
-        f'<g transform="translate({x:.1f} {(PROJECT_H - badge_size) / 2})">{badge(badge_size)}</g>'
+        f'<g transform="translate({x:.1f} {(PROJECT_H - badge_size) / 2})">{badge(badge_size, ink)}</g>'
         f'<path transform="translate({x + badge_size + gap:.1f} {PROJECT_H / 2 + size * 0.35:.1f})" d="{d}" fill="{ink}"/></svg>\n'
     )
 
@@ -138,6 +150,6 @@ if __name__ == "__main__":
         for slug, text in SECTIONS.items():
             with open(os.path.join(out, f"{slug}-{theme}.svg"), "w") as f:
                 f.write(section(text, ink))
-        for slug, (text, badge) in PROJECTS.items():
+        for slug, (text, badge, width) in PROJECTS.items():
             with open(os.path.join(out, f"{slug}-{theme}.svg"), "w") as f:
-                f.write(project(text, badge, ink))
+                f.write(project(text, badge, width, ink))

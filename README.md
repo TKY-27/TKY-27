@@ -15,6 +15,19 @@ I research AI and LLMs, and build all kinds of things along the way.
 <img src="assets/type/selected-work-light.svg" width="100%" alt="Selected Work">
 </picture>
 <p>
+<a href="https://github.com/TKY-27/gemini-web-bridge">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="assets/type/gemini-web-bridge-dark.svg">
+<img src="assets/type/gemini-web-bridge-light.svg" width="640" alt="Gemini Web Bridge">
+</picture>
+</a>
+<br>
+Use Gemini Web models in Pi, DeepSeek Harness, or Hermes.<br>
+A loopback gateway relays each request to a local OpenAI-compatible backend,<br>
+so your default model, other providers, and permission prompts stay as they are.<br>
+<sub>JavaScript · <a href="https://github.com/TKY-27/gemini-web-bridge">Repository</a></sub>
+</p>
+<p>
 <a href="https://github.com/TKY-27/MacEase">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="assets/type/macease-dark.svg">
